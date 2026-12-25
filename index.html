@@ -1,0 +1,115 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rubik 3×3 cơ bản</title>
+<meta name="claude:search" content="Hướng dẫn giải Rubik 3x3 cơ bản gồm 8 bước 41 trường hợp F2L và 15 trường hợp OLL, có khối Rubik 3D xoay được và chạy công thức từng nước.">
+<style>
+:root{box-sizing:border-box;--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#4f46e5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1020;--card:#131a2e;--ink:#e8ecf7;--mut:#94a3b8;--line:#243049;--acc:#818cf8}}
+:root[data-theme=dark]{--bg:#0b1020;--card:#131a2e;--ink:#e8ecf7;--mut:#94a3b8;--line:#243049;--acc:#818cf8}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:auto;padding:14px}h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;background:linear-gradient(90deg,var(--ink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}h2{font-size:1.1rem;margin:0 0 6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+canvas{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%);border-radius:12px;width:100%;aspect-ratio:1;touch-action:none;cursor:grab;display:block;max-width:420px;margin:auto}
+.r{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;justify-content:center}
+#seq span{font:700 1rem ui-monospace,monospace;padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
+#seq span.on{background:var(--acc);color:var(--bg)}small{color:var(--mut)}ul{padding-left:18px;margin:6px 0}
+body{background:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--acc) 9%,transparent),transparent 55%),var(--bg);min-height:100vh}
+.c{box-shadow:0 1px 2px rgba(15,23,42,.06),0 14px 32px -14px rgba(15,23,42,.22);animation:in .45s ease both}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+button{transition:transform .15s,background .2s,box-shadow .2s}button:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.15)}button:active{transform:scale(.95)}
+button.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+#bar{height:6px;border-radius:9px;background:var(--line);margin-bottom:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#06b6d4);transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+#mv{text-align:center;min-height:2.6em;font-weight:600}#mv b{display:inline-block;font:800 1.9rem ui-monospace,monospace;color:var(--acc);animation:pop .35s}@keyframes pop{from{transform:scale(1.8);opacity:0}}
+#seq span{transition:all .2s}#seq span.on{transform:scale(1.2)}#seq span.done{opacity:.4}
+</style></head><body><main>
+<h1>Giải Rubik 3×3 cơ bản</h1><div id="bar"><i></i></div><nav id="nav"></nav>
+<div class="g">
+<section class="c"><canvas id="cv" width="640" height="640" aria-label="Khối Rubik 3D"></canvas>
+<small>Kéo để xoay góc nhìn. Phần màu xám là chưa cần quan tâm ở bước này.</small>
+<div id="mv"></div><div class="r" id="seq"></div>
+<div class="r"><button id="play">▶ Chạy</button><button id="prev">‹ Lùi</button><button id="next">Tiến ›</button><button id="reset">↺ Làm lại</button></div>
+<div class="r"><label><small>Tốc độ</small> <input type="range" id="sp" min="1" max="6" value="3"></label><button id="view">Góc nhìn chuẩn</button><label><small><input type="checkbox" id="spin" checked> Tự xoay</small></label></div></section>
+<section class="c"><h2 id="t"></h2><div id="d"></div><div class="r" id="cases"></div><p id="h"></p>
+<div class="r"><button id="back">← Bước trước</button><button id="fwd">Bước sau →</button></div></section>
+</div></main>
+<script>
+const M="R R' L L' U U' D D' F F' B B'";
+// [tên, mô tả, mức hiện màu, vàng ở trên, [[trường hợp, công thức, cách cầm]]]
+const S=[
+["Cấu tạo và ký hiệu","<ul><li>6 tâm (cố định), 12 cạnh (2 màu), 8 góc (3 màu).</li><li>Màu đối diện: trắng–vàng, đỏ–cam, xanh lá–xanh dương.</li><li>R phải, L trái, U trên, D dưới, F trước, B sau. Chữ thường là xoay theo chiều kim đồng hồ khi nhìn thẳng vào mặt đó, dấu ' là ngược lại, số 2 là xoay 2 lần.</li></ul>Bấm từng nút để xem.",7,0,M.split(" ").map(m=>[m,m,"Quan sát lớp đang xoay."]).concat([["Xáo thử","x","Khối được xáo ngẫu nhiên."]])],
+["Dấu cộng trắng","<ul><li>Tâm trắng hướng lên. Tìm các cạnh trắng.</li><li>Xoay cạnh về phía mình.</li><li>Xoay U để chỗ còn trống nằm cùng bên với cạnh cần đưa lên, rồi đưa vào.</li></ul>",1,0,[["Ví dụ: cạnh ở dưới","F2","Màu trắng của cạnh đang hướng xuống đáy."],["Ví dụ: cạnh tầng giữa","R","Cạnh ở bên phải, chỗ trống phía trên đã sẵn."]]],
+["Làm đúng tâm","Giữ tâm trắng ở trên, xoay U đến khi có ít nhất 2 cạnh khớp màu tâm. Nếu cả 4 đã khớp thì sang bước sau.",1,0,[["2 cạnh sai đối nhau","R' L U2 R L'","Một cạnh sai hướng vào mình."],["2 cạnh sai kề nhau","R' U' R U R'","Một cạnh sai hướng vào mình, cạnh kia bên tay phải."]]],
+["Góc trắng (tầng 1)","<ul><li>Úp mặt trắng xuống. Tìm góc trắng ở tầng 3 có màu trắng nằm ở mặt bên.</li><li>Để mặt trắng của góc hướng vào mình, xem màu phía trên của góc.</li><li>Xoay U đồng thời xoay cả khối đến khi tâm trước mặt trùng màu đó.</li></ul>",2,1,[["Góc bên trái","U' L' U L","Trắng hướng vào mình, góc ở bên trái."],["Góc bên phải","U R U' R'","Trắng hướng vào mình, góc ở bên phải."]],"Bổ sung: nếu màu trắng hướng lên trời, đặt góc ở trên-phải, ngay trên chỗ cần vào, làm R U2 R' U' rồi xét lại. Nếu góc kẹt sai ở tầng 1, đặt nó ở dưới-phải, làm R U R' để đưa lên."],
+["Tầng hai","<ul><li>Chọn cạnh ở tầng trên không có màu vàng.</li><li>Xoay U (cùng cả khối) để màu mặt trước của cạnh khớp tâm, tạo chữ T.</li><li>Xem màu trên đỉnh thuộc bên trái hay phải. y và y' là xoay cả khối.</li></ul>",3,1,[["Vào bên trái","U' L' U L y' U R U' R'","Cạnh cần đi sang trái."],["Vào bên phải","U R U' R' y U' L' U L","Cạnh cần đi sang phải."]],"Bổ sung: nếu cạnh nằm sai ở tầng 2, làm công thức một lần để đẩy nó lên rồi ghép lại."],
+["Dấu cộng vàng","Vàng hướng lên. Có 3 hình: <b>dấu chấm</b> (chưa có cạnh vàng nào, tổng 3 lần), <b>chữ L</b> (làm 1 lần), <b>chữ I</b> (làm 2 lần). Chữ L để hai cánh chỉ về phía sau và bên trái; chữ I để nằm ngang.",4,1,[["Dấu chấm","F U R U' R' F' y F U R U' R' F' F U R U' R' F'","Chỉ có tâm vàng, chưa có cạnh vàng nào. Làm 1 lần, xoay cả khối (y), rồi làm tiếp 2 lần."],["Chữ L","F U R U' R' F'","Hai cạnh vàng ở phía sau và bên trái."],["Chữ I","F U R U' R' F' F U R U' R' F'","Vạch vàng nằm ngang."]]],
+["Mặt vàng","Lặp công thức đến khi còn đúng 1 góc vàng trên đỉnh (hình con cá), cầm đúng hướng rồi làm tiếp đến khi vàng kín mặt.",5,1,[["Sune","R U R' U R U2 R'","Góc vàng đúng nằm ở trước-trái."]]],
+["Hoàn thiện 6 mặt","Vàng hướng lên, chọn trường hợp đúng với khối của bạn.",7,1,[["Hoán cạnh","R2 U R U R' U' R' U' R' U R'","Cả 4 góc đã đúng, 3 cạnh đổi chỗ."],["Hoán 2 góc 2 cạnh","R U R' F' R U R' U' R' F R2 U' R' U'","Đã đúng sẵn một số mặt."]],"Bổ sung: nếu không khớp trường hợp nào, làm một công thức một lần rồi quan sát lại."],
+["F2L: đưa vào ngay","Mặt trắng ở dưới, ghép góc và cạnh rồi đưa vào <b>khe trước-phải</b>. Chữ d là xoay 2 lớp dưới, y và y' là xoay cả khối.",3,1,[["F2L 1","U R U' R'"],["F2L 2","F' U' F"],["F2L 3","U' F' U F"],["F2L 4","R U R'"]].map(c=>[...c,"Trắng ở dưới, xanh lá phía trước, như khối đang hiện."]),"",1],
+["F2L: cả hai ở tầng trên","Mặt trắng ở dưới, ghép góc và cạnh rồi đưa vào <b>khe trước-phải</b>. Chữ d là xoay 2 lớp dưới, y và y' là xoay cả khối.",3,1,[["F2L 5","U' R U R' U2 R U' R'"],["F2L 6","U' R U2 R' U2 R U' R'"],["F2L 7","y' U R' U' R U2 R' U R"],["F2L 8","y' U R' U2 R U2 R' U R"],["F2L 9","y' U R' U' R U' R' U' R"],["F2L 10","U' R U2 R' y' U R' U' R"],["F2L 11","y' U R' U R U' R' U' R"],["F2L 12","U' R U R' U R U R'"],["F2L 13","y' U R' U2 R d' R U R'"],["F2L 14","U' R U' R' U R U R'"],["F2L 15","y' R' U R U' y U' R U R'"],["F2L 16","R U2 R' U' R U R'"],["F2L 17","R U' R' U d R' U' R"],["F2L 18","y' R' U2 R U R' U' R"],["F2L 19","U R U2 R' U R U' R'"],["F2L 20","U2 R U R' U R U' R'"],["F2L 21","y' U' R' U2 R U' R' U R"],["F2L 22","y' U2 R' U' R U' R' U R"],["F2L 23","R U R' U2 R U R' U' R U R'"],["F2L 24","y' R' U' R U2 R' U' R U R' U' R"]].map(c=>[...c,"Trắng ở dưới, xanh lá phía trước, như khối đang hiện."]),"",1],
+["F2L: góc nằm trong khe","Mặt trắng ở dưới, ghép góc và cạnh rồi đưa vào <b>khe trước-phải</b>. Chữ d là xoay 2 lớp dưới, y và y' là xoay cả khối.",3,1,[["F2L 25","y U' L' U L d R U' R'"],["F2L 26","R U' R' U R U' R'"],["F2L 27","y' R' U' R U R' U' R"],["F2L 28","U R U' R' F R' F' R"],["F2L 29","y' R' U R U' R' U R"],["F2L 30","R U R' U' R U R'"]].map(c=>[...c,"Trắng ở dưới, xanh lá phía trước, như khối đang hiện."]),"",1],
+["F2L: cạnh nằm trong khe","Mặt trắng ở dưới, ghép góc và cạnh rồi đưa vào <b>khe trước-phải</b>. Chữ d là xoay 2 lớp dưới, y và y' là xoay cả khối.",3,1,[["F2L 31","R U' R' y' R' U2 R"],["F2L 32","U' R U' R' U2 R U' R'"],["F2L 33","U' R U R' d R' U' R"],["F2L 34","R U R' U' R U R' U' R U R'"],["F2L 35","U' R U2 R' U R U R'"],["F2L 36","y' U R' U' R d' R U R'"]].map(c=>[...c,"Trắng ở dưới, xanh lá phía trước, như khối đang hiện."]),"",1],
+["F2L: cả hai nằm trong khe","Mặt trắng ở dưới, ghép góc và cạnh rồi đưa vào <b>khe trước-phải</b>. Chữ d là xoay 2 lớp dưới, y và y' là xoay cả khối.",3,1,[["F2L 37","R U' R' U' R U R' U2 R U' R'"],["F2L 38","R U' R' U y' R' U' R U' R' U' R"],["F2L 39","R U' R' d R' U2 R U2 R' U R"],["F2L 40","R U' R' U R U2 R' U R U' R'"],["F2L 41","R U' R' U d R' U' R U' R' U R"]].map(c=>[...c,"Trắng ở dưới, xanh lá phía trước, như khối đang hiện."]),"",1],
+["OLL: có sẵn dấu cộng","Bốn cạnh vàng đã ngửa lên, chỉ còn định hướng góc. Có 7 trường hợp, mỗi trường hợp một công thức (thay cho việc lặp Sune ở bước 7). Chữ r là xoay 2 lớp bên phải cùng lúc.",5,1,[
+["OLL 21","R U R' U R U' R' U R U2 R'"],["OLL 22","R U2 R2 U' R2 U' R2 U2 R"],["OLL 23","R2 D R' U2 R D' R' U2 R'"],["OLL 24","r U R' U' r' F R F'"],["OLL 25","F' r U R' U' r' F R"],["Anti-Sune (26)","R U2 R' U' R U' R'"],["Sune (27)","R U R' U R U2 R'"]].map(c=>[...c,"Giữ mặt trước như khối đang hiện. Kéo khối để xem màu vàng ở mặt sau và trái."])],
+["OLL: dùng công thức dấu cộng","Các công thức ghép từ <b>F (R U R' U') F'</b>, bản <b>f</b> (xoay 2 lớp phía trước) hoặc bản đối xứng.",5,1,[
+["OLL 45","F R U R' U' F'"],["OLL 44","f R U R' U' f'"],["OLL 43","f' L' U' L U f"],["OLL 48","F R U R' U' R U R' U' F'"],["OLL 51","f R U R' U' R U R' U' f'"],["OLL 2","F R U R' U' F' f R U R' U' f'"],["OLL 3","f R U R' U' f' U' F R U R' U' F'"],["OLL 4","f R U R' U' f' U F R U R' U' F'"]].map(c=>[...c,"Giữ mặt trước như khối đang hiện. Kéo khối để xem màu vàng ở mặt sau và trái."])]];
+const AX={R:[0,1],L:[0,-1],U:[1,1],D:[1,-1],F:[2,1],B:[2,-1],y:[1,1],r:[0,1],f:[2,1],d:[1,-1]};
+const FN={R:[1,0,0],L:[-1,0,0],U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1]};
+const IC=['📘','➕','🎯','🔲','🧱','✚','🟨','🏆','🧩','🧩','🧩','🧩','🧩','🟡','✨'],DS={R:'mặt phải',L:'mặt trái',U:'mặt trên',D:'mặt dưới',F:'mặt trước',B:'mặt sau',y:'cả khối quanh trục dọc',r:'2 lớp bên phải',f:'2 lớp phía trước',d:'2 lớp phía dưới'};
+const desc=m=>m?`<b>${m}</b><br><small>Xoay ${DS[m[0]]} ${m.includes('2')?'2 lần':m.includes("'")?'ngược chiều kim đồng hồ':'thuận chiều kim đồng hồ'}</small>`:'🎉 <small>Xong công thức!</small>';
+let P=[];const boom=()=>{for(let k=0;k<90;k++)P.push({x:320,y:300,vx:(Math.random()-.5)*16,vy:-Math.random()*14-3,c:['#fbbf24','#ff7a1a','#22c55e','#6366f1','#ef4444','#fff'][k%6],a:Math.random()*6,l:1})};
+let Q,seq=[],i=0,si=0,ci=0,anim=null,playing=false,yaw=-.55,pit=.5;
+const $=x=>document.getElementById(x);
+function rot(v,a,t){const w=v.slice(),x=(a+1)%3,y=(a+2)%3,c=Math.cos(t),s=Math.sin(t);w[x]=v[x]*c-v[y]*s;w[y]=v[x]*s+v[y]*c;return w}
+const parse=m=>{const[a,s]=AX[m[0]];return{a,s,all:m[0]=="y",wide:"rfd".includes(m[0]),t:-Math.PI/2*s*(m.includes("'")?-1:m.includes("2")?2:1)}};
+const hit=(o,q)=>o.all||(o.wide?q.p[o.a]*o.s>=0:q.p[o.a]==o.s);
+const inv=m=>m.includes("2")?m:m.includes("'")?m[0]:m+"'";
+function apply(m){const o=parse(m);for(const q of Q)if(hit(o,q)){q.p=rot(q.p,o.a,o.t).map(Math.round);q.n=rot(q.n,o.a,o.t).map(Math.round)}}
+function solved(level,up){
+ const C=up?{U:"#ffd500",D:"#f4f6fa",F:"#1fa35a",B:"#1d5fd1",R:"#ff7a1a",L:"#d92b3a"}:{U:"#f4f6fa",D:"#ffd500",F:"#1fa35a",B:"#1d5fd1",R:"#d92b3a",L:"#ff7a1a"};
+ Q=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)for(const f in FN){
+  const p=[x,y,z],n=FN[f],out=p.some((v,k)=>n[k]&&v==n[k]);let col=null;
+  if(out){const type=Math.abs(x)+Math.abs(y)+Math.abs(z),h=up?y:-y; // h=1: tầng vàng
+   const yel=C[f]=="#ffd500";
+   const show=type==1||level>=7||(level==1&&h==-1&&type==2)||(level==2&&h==-1)||(level>=3&&h<1)||(level==4&&yel&&type==2)||(level==5&&yel);
+   col=show?C[f]:"#7c8596"}
+  Q.push({p,n,col})}
+}
+// đặt khối về thế của trường hợp; với F2L, xoay sẵn để lúc đầu xanh lá luôn ở trước
+function setup(s,seq){for(let m=0;m<4;m++){solved(s[2],s[3]);for(let k=0;k<m;k++)apply("y");for(let k=seq.length-1;k>=0;k--)apply(inv(seq[k]));
+ if(!s[6]||Q.some(q=>q.p[2]==1&&!q.p[0]&&!q.p[1]&&q.n[2]==1&&q.col=="#1fa35a"))break}}
+function load(){const s=S[si],c=s[4][ci];anim=null;playing=false;i=0;solved(s[2],s[3]);
+ if(c[1]=="x"){seq=[];let last="";while(seq.length<20){const m=M.split(" ")[Math.random()*12|0];if(m[0]!=last){seq.push(m);last=m[0]}}}
+ else{seq=c[1].split(" ");if(si)setup(s,seq)}
+ $("h").textContent="Cách cầm: "+c[2];marks();[...$("cases").children].forEach((b,k)=>b.className=k==ci?"on":"")}
+function marks(){$("seq").innerHTML=seq.map((m,k)=>`<span class="${k==i?"on":k<i?"done":""}">${m}</span>`).join("");$("play").textContent=playing?"❚❚ Dừng":"▶ Chạy";$("mv").innerHTML=desc(seq[i])}
+function step(back){if(anim||(back?i==0:i>=seq.length)){if(!anim){playing=false;marks()}return}anim={m:back?inv(seq[i-1]):seq[i],t0:performance.now(),back}}
+function go(k){si=k;ci=0;const s=S[k];$("t").textContent=(k+1)+". "+s[0];$("d").innerHTML=s[1]+(s[5]?`<p><small>${s[5]}</small></p>`:"");
+ $("cases").innerHTML="";s[4].forEach((c,j)=>{const b=document.createElement("button");b.textContent=c[0];b.onclick=()=>{ci=j;load();if(!k){playing=true;marks()}};$("cases").append(b)});
+ [...$("nav").children].forEach((b,j)=>b.className=j==k?"on":"");$("bar").firstChild.style.width=(k+1)/S.length*100+"%";$("back").disabled=!k;$("fwd").disabled=k==S.length-1;load()}
+S.forEach((s,k)=>{const b=document.createElement("button");b.textContent=IC[k]+" "+(k+1)+". "+s[0];b.onclick=()=>go(k);$("nav").append(b)});
+$("play").onclick=()=>{if(i>=seq.length&&!playing)load();playing=!playing;marks()};
+$("next").onclick=()=>{playing=false;step()};$("prev").onclick=()=>{playing=false;step(true)};
+$("reset").onclick=load;$("back").onclick=()=>go(si-1);$("fwd").onclick=()=>go(si+1);$("view").onclick=()=>{yaw=-.55;pit=.5};
+const cv=$("cv"),g=cv.getContext("2d");let drag;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pit=Math.max(-1.5,Math.min(1.5,pit+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]};
+function draw(now){
+ let o,t=0;if(anim){o=parse(anim.m);const k=Math.min(1,(now-anim.t0)/(900/$("sp").value)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;t=o.t*e;
+  if(k==1){apply(anim.m);i+=anim.back?-1:1;if(i==seq.length&&!anim.back&&si>0)boom();anim=null;o=null;marks()}}
+ if(!drag&&!anim&&!playing&&$("spin").checked)yaw+=.004;
+ if(playing&&!anim)step();
+ const list=[];for(const q of Q){const a=q.n.findIndex(v=>v),u=(a+1)%3,w=(a+2)%3;
+  const tr=v=>{if(o&&hit(o,q))v=rot(v,o.a,t);return rot(rot(v,1,yaw),0,pit)};
+  const c=q.p.map((v,k)=>v+q.n[k]*.5),quad=r=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{const v=c.slice();v[u]+=x*r;v[w]+=y*r;return tr(v)});
+  const n=tr(q.n),m=tr(c);if(n[2]*(9-m[2])-n[0]*m[0]-n[1]*m[1]<=0)continue;
+  list.push({hl:o&&hit(o,q),z:m[0]**2+m[1]**2+(9-m[2])**2,o:quad(.5),in:q.col&&quad(.43),col:q.col})}
+ list.sort((a,b)=>b.z-a.z);g.clearRect(0,0,640,640);
+ const poly=(pts,f)=>{g.beginPath();for(const v of pts){const s=1100/(9-v[2]);g.lineTo(320+v[0]*s,320-v[1]*s)}g.closePath();g.fillStyle=f;g.fill()};
+ for(const f of list){poly(f.o,f.hl?"#fbbf24":"#0b0f1a");if(f.col)poly(f.in,f.col)}
+ for(const q of P){q.x+=q.vx;q.y+=q.vy;q.vy+=.4;q.a+=.2;q.l-=.012;g.globalAlpha=Math.max(0,q.l);g.fillStyle=q.c;g.fillRect(q.x,q.y,9,6)}g.globalAlpha=1;P=P.filter(q=>q.l>0);
+ requestAnimationFrame(draw)}
+go(0);requestAnimationFrame(draw);
+</script></body></html>
